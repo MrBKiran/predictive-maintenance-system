@@ -1,5 +1,7 @@
 # Predictive Maintenance System
 
+**Live page:** https://mrbkiran.github.io/predictive-maintenance-system/
+
 ## What it does
 
 A machine reports its temperatures, speed, torque and tool wear. This project scores each reading for how much it resembles past failures, raises an alert when the score passes a cut-off, and shows which readings moved the score. Readings outside anything seen in training are marked for a person to inspect. You can score one reading or replay a CSV.
@@ -19,6 +21,9 @@ flowchart TD
     cut --> model[("artifacts/model.joblib")]
     train --> report[("reports/metrics.json")]
     model --> app["Streamlit app<br/>score, explain, flag"]
+    model --> export["export.py<br/>forest as plain numbers"]
+    export --> json[("docs/data.json")]
+    json --> page["Web page<br/>scores in the browser"]
 ```
 
 | File | What it does |
@@ -28,7 +33,9 @@ flowchart TD
 | `src/pm/train.py` | Compares the models on two different splits, picks one on validation, reports it on test |
 | `src/pm/alerts.py` | Sets the cut-off, scores readings, explains a score and flags unseen values |
 | `src/pm/sample.py` | Invented readings for the tests and the demo |
+| `src/pm/export.py` | Writes the forest's trees and the cut-off for the web page |
 | `app/streamlit_app.py` | One-reading form and file replay |
+| `docs/` | The web page: the same forest in JavaScript |
 
 The row ID, product ID and the five failure-type columns never reach the model. A test flips every one of them and checks that scores stay the same.
 
@@ -44,6 +51,16 @@ $env:PYTHONPATH = "src"
 ```
 
 Tests run offline on invented examples and need no account.
+
+## Web page
+
+`docs/` is a static page. It runs the chosen forest in the browser, so the readings you enter never leave it.
+
+```
+python -m http.server -d docs
+```
+
+Then open http://localhost:8000. To refresh the page's data, run `python -m pm.export` with `PYTHONPATH=src` after the steps above. `tests/test_site.py` checks the page against the Python code and needs Node.
 
 ## Data
 
